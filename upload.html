@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>코드 업로드 · 코드 빈칸 학습</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__left">
+      <a href="index.html" class="btn btn-outline">← 연습으로 돌아가기</a>
+    </div>
+    <div class="app-header__center">
+      <span class="progress-text">내 코드를 업로드해서 따라 입력 연습하기</span>
+    </div>
+    <div class="app-header__right"></div>
+  </header>
+
+  <main class="form-page">
+    <section class="panel">
+      <h2 class="section-title">1. 제목</h2>
+      <input type="text" id="titleInput" class="input" placeholder="예: 오늘 실습한 코드">
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">2. 코드 업로드</h2>
+      <p class="field-hint">
+        파일을 여러 개 선택하면 파일마다 하나씩 연습 화면이 만들어집니다 (순서는 선택한 순서를 따릅니다).
+        zip 파일은 먼저 압축을 풀고 그 안의 코드 파일들을 선택해주세요. 직접 붙여넣어도 됩니다.
+      </p>
+      <input type="file" id="codeFiles" multiple>
+      <textarea id="codeText" class="textarea" rows="10" placeholder="코드를 여기에 붙여넣어도 됩니다..."></textarea>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">3. 시작</h2>
+      <p class="field-hint">
+        업로드한 코드 전체가 빈 화면으로 시작합니다. "힌트 보기"를 누르면 원본 코드가 옅은 회색으로
+        겹쳐 보이고, 그 위에 그대로 따라 입력하면서 연습할 수 있습니다. AI 분석이나 API 키는 필요
+        없고, 이 브라우저 안에서만 저장됩니다.
+      </p>
+      <button id="startBtn" class="btn btn-primary generate-btn" type="button">연습 시작하기</button>
+      <div id="statusArea" class="status-area" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">저장된 내 코드</h2>
+      <ul id="savedList" class="saved-list"></ul>
+    </section>
+  </main>
+
+  <script src="upload.js"></script>
+</body>
+</html>

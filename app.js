@@ -18,11 +18,19 @@ const el = {
   explanationText: document.getElementById('explanationText'),
 };
 
+const CUSTOM_EXERCISES_KEY = 'learningapp.customExercises';
+
 async function init() {
   state.manifest = await fetchJson('exercises/manifest.json');
-  el.exerciseSelect.innerHTML = state.manifest
+  const customExercises = loadCustomExercises();
+
+  const builtInOptions = state.manifest
     .map((item) => `<option value="${item.file}">${item.title}</option>`)
     .join('');
+  const customOptions = customExercises
+    .map((item) => `<option value="custom:${item.id}">(내가 만든) ${item.title}</option>`)
+    .join('');
+  el.exerciseSelect.innerHTML = builtInOptions + customOptions;
 
   el.exerciseSelect.addEventListener('change', () => {
     loadExercise(el.exerciseSelect.value);
@@ -32,7 +40,10 @@ async function init() {
   el.hintBtn.addEventListener('click', toggleHint);
   el.editor.addEventListener('scroll', syncGhostScroll);
 
-  if (state.manifest.length > 0) {
+  const requested = new URLSearchParams(window.location.search).get('ex');
+  if (requested && (state.manifest.some((item) => item.file === requested) || requested.startsWith('custom:'))) {
+    await loadExercise(requested);
+  } else if (state.manifest.length > 0) {
     await loadExercise(state.manifest[0].file);
   }
 }
@@ -45,9 +56,26 @@ async function fetchJson(path) {
   return res.json();
 }
 
-async function loadExercise(file) {
-  state.exercise = await fetchJson(`exercises/${file}`);
-  el.exerciseSelect.value = file;
+function loadCustomExercises() {
+  try {
+    return JSON.parse(window.localStorage.getItem(CUSTOM_EXERCISES_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+async function loadExercise(value) {
+  if (value.startsWith('custom:')) {
+    const id = value.slice('custom:'.length);
+    const found = loadCustomExercises().find((item) => item.id === id);
+    if (!found) {
+      throw new Error('저장된 강의를 찾을 수 없습니다. 삭제되었을 수 있습니다.');
+    }
+    state.exercise = found.data;
+  } else {
+    state.exercise = await fetchJson(`exercises/${value}`);
+  }
+  el.exerciseSelect.value = value;
   goTo(0);
 }
 
