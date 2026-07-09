@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>코드 빈칸 학습</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__left">
+      <label class="visually-hidden" for="exerciseSelect">강의 선택</label>
+      <select id="exerciseSelect" class="select"></select>
+    </div>
+    <div class="app-header__center">
+      <span id="progressText" class="progress-text">0 / 0</span>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+    <div class="app-header__right">
+      <button id="prevBtn" class="btn btn-outline" type="button">이전</button>
+      <button id="nextBtn" class="btn btn-outline" type="button">다음</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="panel panel-code">
+      <div class="panel-code__top">
+        <span id="lectureRefBadge" class="badge badge-info"></span>
+        <button id="hintBtn" class="btn btn-primary" type="button">힌트 보기</button>
+      </div>
+      <div class="code-wrap">
+        <pre id="ghost" class="ghost" aria-hidden="true"></pre>
+        <textarea id="editor" class="editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+    </section>
+
+    <aside class="panel panel-explain">
+      <h2 class="panel-explain__title">이 부분은 무슨 내용인가요?</h2>
+      <p id="explanationText" class="panel-explain__body"></p>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

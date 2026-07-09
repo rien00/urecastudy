@@ -1,0 +1,33 @@
+{
+  "title": "자바 배열 최댓값 구하기",
+  "blocks": [
+    {
+      "id": "block-1",
+      "lectureRef": "1강 · 배열 선언과 초기화 (00:00 ~ 03:20)",
+      "explanation": "정수 배열 numbers를 선언하고 초기값을 채웁니다. 이어서 최댓값을 담을 변수 max를 배열의 '첫 번째 원소'로 초기화하는데, 이렇게 하는 이유는 이후 비교를 시작할 기준값이 필요하기 때문입니다. 0이나 임의의 값으로 시작하면 배열에 음수만 있을 때 등 예외 상황에서 틀릴 수 있습니다.",
+      "template": "int[] numbers = {3, 7, 2, 9, 4};\nint max = __________;",
+      "solution": "int[] numbers = {3, 7, 2, 9, 4};\nint max = numbers[0];"
+    },
+    {
+      "id": "block-2",
+      "lectureRef": "1강 · for문으로 배열 순회 (03:20 ~ 07:10)",
+      "explanation": "for문으로 배열의 모든 원소를 순서대로 방문합니다. 이미 numbers[0]은 max의 초깃값으로 썼으므로 i는 1부터 시작합니다. 반복 조건은 '인덱스가 배열 길이(numbers.length)보다 작은 동안'으로, 배열의 마지막 인덱스(length-1)까지 정확히 순회하도록 하는 부분입니다.",
+      "template": "for (int i = 1; __________________; i++) {\n    System.out.println(numbers[i]);\n}",
+      "solution": "for (int i = 1; i < numbers.length; i++) {\n    System.out.println(numbers[i]);\n}"
+    },
+    {
+      "id": "block-3",
+      "lectureRef": "1강 · 조건문으로 최댓값 갱신 (07:10 ~ 11:40)",
+      "explanation": "반복문 안에서 현재 원소 numbers[i]가 지금까지의 max보다 큰지 비교합니다. 크다면 max를 그 값으로 갱신합니다. 이 if문이 바로 '최댓값 찾기' 알고리즘의 핵심 로직으로, 배열을 한 번만 순회하면서(O(n)) 최댓값을 구할 수 있게 해줍니다.",
+      "template": "if (________________) {\n    max = numbers[i];\n}",
+      "solution": "if (numbers[i] > max) {\n    max = numbers[i];\n}"
+    },
+    {
+      "id": "block-4",
+      "lectureRef": "1강 · 결과 출력 (11:40 ~ 13:00)",
+      "explanation": "반복문이 끝난 뒤 최종 max 값을 출력합니다. 문자열과 변수를 + 연산자로 이어붙이는 문자열 결합 방식과, 콘솔에 줄바꿈까지 출력하는 System.out.println의 기본 사용법을 다시 확인하는 부분입니다.",
+      "template": "___________________(\"최댓값: \" + max);",
+      "solution": "System.out.println(\"최댓값: \" + max);"
+    }
+  ]
+}
