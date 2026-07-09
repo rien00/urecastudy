@@ -3,6 +3,8 @@ const state = {
   exercise: null,
   blockIndex: 0,
   hintVisible: false,
+  mode: 'freeform', // 'freeform' | 'segmented' — which UI the current block uses
+  blanks: [], // segmented mode only: [{ ghostEl, inputEl }]
 };
 
 const el = {
@@ -13,9 +15,11 @@ const el = {
   nextBtn: document.getElementById('nextBtn'),
   hintBtn: document.getElementById('hintBtn'),
   lectureRefBadge: document.getElementById('lectureRefBadge'),
+  codeWrap: document.querySelector('.code-wrap'),
   ghost: document.getElementById('ghost'),
   highlight: document.getElementById('highlight'),
   editor: document.getElementById('editor'),
+  segmented: document.getElementById('segmented'),
   explanationText: document.getElementById('explanationText'),
 };
 
@@ -104,17 +108,127 @@ function renderBlock() {
   el.lectureRefBadge.textContent = block.lectureRef;
   el.explanationText.textContent = block.explanation;
 
+  // Blocks authored with underscore blanks (built-in exercises) get the
+  // fill-in-the-blank UI, where only the blanks are editable. Blocks with no
+  // underscores (the "upload my whole file" typing-practice mode) have
+  // nothing that counts as "given" code to protect, so they keep the free
+  // typing surface instead.
+  state.mode = block.template.includes('_') ? 'segmented' : 'freeform';
+  el.codeWrap.hidden = state.mode !== 'freeform';
+  el.segmented.hidden = state.mode !== 'segmented';
+
+  if (state.mode === 'segmented') {
+    renderSegmented(block);
+  } else {
+    renderFreeform(block);
+  }
+
+  applyHintVisibility();
+}
+
+function renderFreeform(block) {
   el.editor.value = block.template;
   el.ghost.textContent = block.solution;
   el.editor.scrollLeft = 0;
-  const codeWrap = el.editor.closest('.code-wrap');
-  if (codeWrap) codeWrap.scrollTop = 0;
+  el.codeWrap.scrollTop = 0;
 
   renderHighlight();
   autosizeEditor();
   syncHorizontalScroll();
+}
 
-  applyHintVisibility();
+function renderSegmented(block) {
+  const segments = splitBlankSegments(block.template);
+  const answers = extractAnswers(segments, block.solution);
+
+  state.blanks = [];
+  el.segmented.innerHTML = '';
+  let blankIndex = 0;
+
+  for (const segment of segments) {
+    if (segment.type === 'fixed') {
+      if (segment.text === '') continue;
+      const span = document.createElement('span');
+      span.innerHTML = highlightCode(segment.text);
+      el.segmented.appendChild(span);
+      continue;
+    }
+
+    const answer = answers[blankIndex++];
+    const wrap = document.createElement('span');
+    wrap.className = 'blank-wrap';
+
+    const ghost = document.createElement('span');
+    ghost.className = 'blank-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.textContent = answer;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'blank-input';
+    input.spellcheck = false;
+    input.autocapitalize = 'off';
+    input.autocomplete = 'off';
+    input.style.width = `${Math.max(answer.length, 2)}ch`;
+    input.addEventListener('input', () => {
+      input.style.width = `${Math.max(answer.length, input.value.length, 2)}ch`;
+    });
+
+    wrap.append(ghost, input);
+    el.segmented.appendChild(wrap);
+    state.blanks.push({ ghostEl: ghost, inputEl: input });
+  }
+
+  el.segmented.scrollTop = 0;
+}
+
+// A blank is any maximal run of underscores in the template. Because blanks
+// are always authored confined to a single line (no underscore run ever
+// crosses a newline), each one maps to exactly one inline input — no need to
+// merge runs across lines.
+function splitBlankSegments(template) {
+  const pattern = /_+/g;
+  const segments = [];
+  let lastIndex = 0;
+  let match;
+  while ((match = pattern.exec(template))) {
+    segments.push({ type: 'fixed', text: template.slice(lastIndex, match.index) });
+    segments.push({ type: 'blank' });
+    lastIndex = match.index + match[0].length;
+  }
+  segments.push({ type: 'fixed', text: template.slice(lastIndex) });
+  return segments;
+}
+
+// template and solution share identical fixed text around each blank, but
+// the underscore run's length doesn't necessarily match the real answer's
+// length — so answers are recovered by locating each fixed segment inside
+// `solution` in order, and taking whatever falls between two such anchors.
+function extractAnswers(segments, solution) {
+  const answers = [];
+  let cursor = 0;
+  let pendingBlankStart = null;
+
+  for (const segment of segments) {
+    if (segment.type === 'blank') {
+      if (pendingBlankStart === null) pendingBlankStart = cursor;
+      continue;
+    }
+    if (segment.text === '') continue;
+    const foundAt = solution.indexOf(segment.text, cursor);
+    if (foundAt === -1) {
+      throw new Error('template과 solution의 구조가 일치하지 않습니다.');
+    }
+    if (pendingBlankStart !== null) {
+      answers.push(solution.slice(pendingBlankStart, foundAt));
+      pendingBlankStart = null;
+    }
+    cursor = foundAt + segment.text.length;
+  }
+  if (pendingBlankStart !== null) {
+    answers.push(solution.slice(pendingBlankStart));
+  }
+  return answers;
 }
 
 function toggleHint() {
@@ -173,6 +287,9 @@ function escapeHtml(str) {
 
 function applyHintVisibility() {
   el.ghost.classList.toggle('is-visible', state.hintVisible);
+  for (const blank of state.blanks) {
+    blank.ghostEl.classList.toggle('is-visible', state.hintVisible);
+  }
   el.hintBtn.classList.toggle('is-active', state.hintVisible);
   el.hintBtn.textContent = state.hintVisible ? '힌트 숨기기' : '힌트 보기';
 }

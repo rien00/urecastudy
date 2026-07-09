@@ -225,6 +225,60 @@ html, body {
   box-shadow: var(--primary) 0 0 0 2px inset;
 }
 
+/* Segmented mode: given code is fixed text, only blanks are editable.
+   Blanks are real inline <input> elements sitting in normal document flow
+   alongside the fixed text, so there's nothing to keep in scroll-sync (no
+   absolute-positioned overlay layers here) — the browser scrolls it all as
+   one unit for free. */
+.segmented {
+  margin: 0;
+  padding: 16px;
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: 14px/1.6 var(--font-mono);
+  color: var(--ink);
+  white-space: pre;
+}
+
+.blank-wrap {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.blank-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--border-strong);
+  pointer-events: none;
+  opacity: 0;
+  white-space: pre;
+  transition: opacity 120ms cubic-bezier(0.2, 0.6, 0.25, 1);
+}
+.blank-ghost.is-visible { opacity: 1; }
+
+.blank-input {
+  min-width: 2ch;
+  padding: 0 4px;
+  border: none;
+  border-bottom: 2px solid var(--primary);
+  border-radius: 4px 4px 0 0;
+  background: var(--info-tint);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.blank-input:focus {
+  background: var(--canvas);
+  box-shadow: var(--primary) 0 0 0 2px inset;
+}
+
 /* Syntax token colors (hand-rolled highlighter, see highlightCode() in app.js) */
 .tok-keyword { color: var(--primary); font-weight: 600; }
 .tok-string { color: var(--success); }
