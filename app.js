@@ -14,6 +14,7 @@ const el = {
   hintBtn: document.getElementById('hintBtn'),
   lectureRefBadge: document.getElementById('lectureRefBadge'),
   ghost: document.getElementById('ghost'),
+  highlight: document.getElementById('highlight'),
   editor: document.getElementById('editor'),
   explanationText: document.getElementById('explanationText'),
 };
@@ -38,7 +39,11 @@ async function init() {
   el.prevBtn.addEventListener('click', () => goTo(state.blockIndex - 1));
   el.nextBtn.addEventListener('click', () => goTo(state.blockIndex + 1));
   el.hintBtn.addEventListener('click', toggleHint);
-  el.editor.addEventListener('scroll', syncGhostScroll);
+  el.editor.addEventListener('scroll', syncHorizontalScroll);
+  el.editor.addEventListener('input', () => {
+    renderHighlight();
+    autosizeEditor();
+  });
 
   const requested = new URLSearchParams(window.location.search).get('ex');
   if (requested && (state.manifest.some((item) => item.file === requested) || requested.startsWith('custom:'))) {
@@ -101,9 +106,13 @@ function renderBlock() {
 
   el.editor.value = block.template;
   el.ghost.textContent = block.solution;
-  el.editor.scrollTop = 0;
   el.editor.scrollLeft = 0;
-  syncGhostScroll();
+  const codeWrap = el.editor.closest('.code-wrap');
+  if (codeWrap) codeWrap.scrollTop = 0;
+
+  renderHighlight();
+  autosizeEditor();
+  syncHorizontalScroll();
 
   applyHintVisibility();
 }
@@ -113,9 +122,53 @@ function toggleHint() {
   applyHintVisibility();
 }
 
-function syncGhostScroll() {
-  el.ghost.scrollTop = el.editor.scrollTop;
+// The textarea sits in normal document flow and grows to fit its content, so
+// the wrapping .code-wrap (not the textarea) is what scrolls. That keeps the
+// ghost/highlight layers (position:absolute; inset:0) locked to the same
+// height with zero JS — see the comment above .code-wrap in style.css.
+function autosizeEditor() {
+  el.editor.style.height = 'auto';
+  el.editor.style.height = `${el.editor.scrollHeight}px`;
+}
+
+function syncHorizontalScroll() {
   el.ghost.scrollLeft = el.editor.scrollLeft;
+  el.highlight.scrollLeft = el.editor.scrollLeft;
+}
+
+function renderHighlight() {
+  el.highlight.innerHTML = highlightCode(el.editor.value);
+}
+
+const TOKEN_PATTERN = new RegExp(
+  [
+    '(?<comment>//.*|/\\*[\\s\\S]*?\\*/)',
+    "(?<string>\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`)",
+    '(?<tag></?[A-Za-z][\\w-]*(?:\\s[^<>]*)?>)',
+    '(?<annotation>@[A-Za-z_]\\w*)',
+    '(?<number>\\b\\d+(?:\\.\\d+)?\\b)',
+    '(?<keyword>\\b(?:public|private|protected|static|final|abstract|void|class|interface|extends|implements|package|import|new|return|if|else|for|while|do|switch|case|default|break|continue|try|catch|finally|throw|throws|this|super|true|false|null|const|let|var|function|async|await|export|from|as|type|typeof|instanceof|in|of|delete|yield)\\b)',
+  ].join('|'),
+  'g'
+);
+
+function highlightCode(code) {
+  let html = '';
+  let lastIndex = 0;
+  for (const match of code.matchAll(TOKEN_PATTERN)) {
+    html += escapeHtml(code.slice(lastIndex, match.index));
+    const [type, text] = Object.entries(match.groups).find(([, value]) => value !== undefined);
+    html += `<span class="tok-${type}">${escapeHtml(text)}</span>`;
+    lastIndex = match.index + match[0].length;
+  }
+  html += escapeHtml(code.slice(lastIndex));
+  return html;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
 }
 
 function applyHintVisibility() {

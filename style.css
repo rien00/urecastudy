@@ -155,13 +155,24 @@ html, body {
 }
 .badge-info { background: var(--info-tint); color: var(--link); }
 
-/* Code editor + ghost hint overlay */
+/* Code editor + ghost hint + syntax highlight overlay
+   The wrapper is the ONLY scrolling element (vertically): the textarea sits in
+   normal flow and auto-resizes to fit its content (see autosizeEditor() in
+   app.js), so the wrapper's height (and therefore its scroll) is driven by
+   real layout. The ghost and highlight layers are position:absolute + inset:0,
+   which stretches them to match that same height automatically. Because all
+   three layers then move together as ONE native scroll (not three separately
+   JS-synced scrollTops), the hint can't lag or "chase" the content while
+   scrolling. Horizontal scrolling is still per-element (long lines), so that
+   one axis is kept in sync via JS (syncHorizontalScroll in app.js). */
 .code-wrap {
   position: relative;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--surface);
-  min-height: 200px;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .code-wrap pre,
@@ -172,35 +183,55 @@ html, body {
   min-height: 200px;
   font: 14px/1.6 var(--font-mono);
   white-space: pre;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   box-sizing: border-box;
   border: none;
   border-radius: var(--radius-md);
 }
 
-.code-wrap .ghost {
+.code-wrap .ghost,
+.code-wrap .highlight {
   position: absolute;
   inset: 0;
+  height: auto;
+  pointer-events: none;
+}
+
+.code-wrap .ghost {
   color: var(--border-strong);
   background: transparent;
-  pointer-events: none;
   z-index: 1;
   opacity: 0;
   transition: opacity 120ms cubic-bezier(0.2, 0.6, 0.25, 1);
 }
 .code-wrap .ghost.is-visible { opacity: 1; }
 
+.code-wrap .highlight {
+  z-index: 2;
+  color: var(--ink);
+}
+
 .code-wrap .editor {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   background: transparent;
-  color: var(--ink);
-  resize: vertical;
+  color: transparent;
+  caret-color: var(--ink);
+  resize: none;
   outline: none;
 }
 .code-wrap .editor:focus {
   box-shadow: var(--primary) 0 0 0 2px inset;
 }
+
+/* Syntax token colors (hand-rolled highlighter, see highlightCode() in app.js) */
+.tok-keyword { color: var(--primary); font-weight: 600; }
+.tok-string { color: var(--success); }
+.tok-comment { color: var(--faint); font-style: italic; }
+.tok-number { color: var(--link); }
+.tok-tag { color: var(--link); }
+.tok-annotation { color: var(--link); }
 
 /* Explanation panel */
 .panel-explain {
@@ -316,6 +347,14 @@ input[type="file"] {
   margin-top: 12px;
   font: 14px/1.4 var(--font-sans);
   color: var(--text-secondary);
+}
+
+.ai-options {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .generate-btn {
